@@ -1,1 +1,37 @@
-mbr.img
+# --- Binary & Build Outputs ---
+*.bin
+*.elf
+*.img
+*.iso
+*.out
+*.o
+*.obj
+*.d
+
+# --- Build Directories ---
+build/
+dist/
+bin/
+obj/
+
+# --- Compiler & Linker Maps ---
+*.map
+*.lst
+*.sym
+
+# --- IDE & Editor Files ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# --- Emulator Logs & Temp Files ---
+*.log
+qemu-*.log
+vbox.log
+
+# --- Debugger/GDB Files ---
+.gdb_history
+.gdbinit (if it contains local paths)
