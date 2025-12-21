@@ -226,11 +226,9 @@ and cl, 00000111b        ; Change mask for rotation count
 
 ## Known Limitations
 
-- Score limited to 2 digits (0-99)
 - No next piece preview window
 - No piece hold/swap mechanism
 - No difficulty levels or speed increase
-- No high score persistence (resets on restart)
 - No sound effects
 - No wall kicks (rotation fails if blocked)
 - Single player only
