@@ -361,26 +361,6 @@ See [LICENSE](LICENSE) file for complete terms.
 - [QEMU Documentation](https://www.qemu.org/)
 - [GDB Manual](https://sourceware.org/gdb/documentation/)
 
-## FAQ
-
-**Q: Can I use this code in my project?**
-A: Yes! Just give proper attribution and follow the MIT license terms.
-
-**Q: Will this damage my computer?**
-A: No. QEMU is completely safe. On real hardware, follow USB instructions carefully.
-
-**Q: Can I add multiplayer?**
-A: Possible but challenging. Would require significant rewrites for input handling.
-
-**Q: Why is the score limited to 99?**
-A: Current implementation uses 2-digit display. Can be extended by modifying `update_score_display`.
-
-**Q: Can this run on modern UEFI systems?**
-A: Legacy boot mode required. Most UEFI systems support this via "CSM" or "Legacy Boot".
-
-**Q: How do I modify tetrimino shapes?**
-A: Edit the `bricks:` data section. Each piece is a 16-bit pattern for a 4×4 grid.
-
 ## Support
 
 For issues, questions, or suggestions:
