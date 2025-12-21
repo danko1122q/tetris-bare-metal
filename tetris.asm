@@ -74,18 +74,26 @@ ia: push cx
 ib: pop cx
     loop ia
     call update_score_display
-    call display_instructions
+    
+    ; Initialize and display next brick preview
+    select_brick
+    mov byte [current_brick], al
+    select_brick
+    mov byte [next_brick], al
+    call display_next_preview
 %endmacro
 
 ; ============================================================================
 ; MEMORY LOCATIONS
 ; ============================================================================
 
-delay:      equ 0x9000
-seed_value: equ 0x9002
-score:      equ 0x9004
-temp_char:  equ 0x9006
+delay:        equ 0x9000
+seed_value:   equ 0x9002
+score:        equ 0x9004
+temp_char:    equ 0x9006
 score_buffer: equ 0x9008
+next_brick:   equ 0x900A
+current_brick: equ 0x900C
 
 ; ============================================================================
 ; MAIN PROGRAM
@@ -122,7 +130,8 @@ start_tetris:
     mov es, ax
 
     mov word [score], 0
-
+    mov byte [next_brick], 0
+    mov byte [current_brick], 0
     
     mov ah, 2
     int 0x1a
@@ -136,7 +145,19 @@ start_tetris:
 
 new_brick:
     mov byte [delay], 100
+    
+    ; Pindahkan next_brick ke current_brick
+    mov al, byte [next_brick]
+    mov byte [current_brick], al
+    
+    ; Generate next brick baru dan update preview
     select_brick
+    mov byte [next_brick], al
+    call display_next_preview
+    
+    ; Gunakan current_brick untuk bermain
+    mov al, byte [current_brick]
+    
     mov dx, start_row_col
 
 lp:
@@ -427,7 +448,7 @@ resume_game:
     jmp no_key
 
 ; ============================================================================
-; SCORE DISPLAY - FIXED
+; SCORE DISPLAY
 ; ============================================================================
 
 update_score_display:
@@ -469,7 +490,7 @@ convert_loop:
     
 convert_done:
     ; Display the score RIGHT AFTER "SCORE:"
-    mov dx, 0x0523         ; Row 5, Column 35 (pas setelah "SCORE:")
+    mov dx, 0x0523         ; Row 5, Column 35
     mov bx, 0x000E
     mov cx, 5              ; Display 5 karakter
     mov bp, score_buffer
@@ -480,39 +501,84 @@ convert_done:
     ret
 
 ; ============================================================================
-; INSTRUCTIONS DISPLAY
+; NEXT BLOCK PREVIEW DISPLAY
 ; ============================================================================
 
-display_instructions:
+display_next_preview:
     pusha
     
-    mov dx, 0x0801
+    ; Display "NEXT:" label
+    mov dx, 0x071D         ; Row 7, Column 29
     mov bx, 0x0007
-    mov cx, 11
-    mov bp, esc_msg
+    mov cx, 5
+    mov bp, next_lbl
     mov ax, 0x1301
     int 0x10
     
-    mov dx, 0x0A01
-    mov bx, 0x0007
-    mov cx, 11
-    mov bp, r_msg
-    mov ax, 0x1301
+    ; Clear preview area (4x4 grid)
+    mov dh, 9              ; Starting row for preview
+    mov cx, 4              ; 4 rows
+clear_preview_loop:
+    push cx
+    mov dl, 30             ; Starting column
+    push dx
+    mov ah, 2
     int 0x10
+    mov ax, 0x0920
+    xor bx, bx
+    mov cx, 8              ; 8 characters wide
+    int 0x10
+    pop dx
+    inc dh
+    pop cx
+    loop clear_preview_loop
     
-    mov dx, 0x0C01
-    mov bx, 0x0007
-    mov cx, 10
-    mov bp, arrows_msg
-    mov ax, 0x1301
-    int 0x10
+    ; Draw next brick preview
+    mov al, byte [next_brick]
+    mov bl, al
+    shr bl, 3
+    inc bx
+    shl bl, 4
+    inc bx                 ; BX now contains color
     
-    mov dx, 0x0E01
-    mov bx, 0x0007
-    mov cx, 9
-    mov bp, up_msg
-    mov ax, 0x1301
+    xor si, si
+    mov si, bx             ; Save color
+    
+    xor bx, bx
+    mov bl, al
+    mov ax, word [bricks + bx]
+    
+    mov dh, 9              ; Start row for preview
+    mov dl, 31             ; Start column for preview (centered)
+    
+    mov cx, 4              ; 4 rows
+preview_row_loop:
+    push cx
+    mov cl, 4              ; 4 columns
+    
+preview_col_loop:
+    test ah, 10000000b
+    jz preview_skip
+    
+    ; Draw filled cell
+    pusha
+    mov ah, 2
     int 0x10
+    mov ax, 0x0920
+    mov bx, si             ; Use saved color
+    mov cx, 1
+    int 0x10
+    popa
+    
+preview_skip:
+    shl ax, 1
+    inc dl
+    loop preview_col_loop
+    
+    sub dl, 4
+    inc dh
+    pop cx
+    loop preview_row_loop
     
     popa
     ret
@@ -536,7 +602,7 @@ set_and_read:
     ret
 
 ; ============================================================================
-; LINE CLEARING - FIXED
+; LINE CLEARING
 ; ============================================================================
 
 check_filled:
@@ -800,12 +866,7 @@ is_zero:
 
 game_over_msg: db "GAME OVER!"
 score_lbl: db "SCORE:"
-pause_msg: db "PAUSED"
-spaces_msg: db "      "
-esc_msg: db "ESC PAUSE"
-r_msg: db "R - RESTART"
-arrows_msg: db "ARROW-MOVE"
-up_msg: db "UP-ROTATE"
+next_lbl: db "NEXT:"
 
 ; ============================================================================
 ; TETRIMINO PATTERNS
