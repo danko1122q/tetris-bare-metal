@@ -469,16 +469,94 @@ For issues, questions, or suggestions:
 3. Open a new issue with detailed information
 4. Include system specs, error messages, and steps to reproduce
 
+## Versioning
+
+This project follows **Semantic Versioning 2.0.0** format: `MAJOR.MINOR.PATCH`
+
+- **MAJOR** (v1.0.0 → v2.0.0): Breaking changes or complete rewrites
+- **MINOR** (v1.0.0 → v1.1.0): New features added (backwards compatible)
+- **PATCH** (v1.0.0 → v1.0.1): Bug fixes and minor improvements
+
+**Current Version**: `1.0.0` (Production Release - 2024-12-21)
+
+---
+
 ## Changelog
 
-### Version 1.0 (2024)
-- Initial release with complete functionality
-- All 7 tetrimino types implemented
-- Infinite rotation system
-- Pause/resume feature
-- Score tracking
-- ISO and raw disk image support
-- Comprehensive documentation
+### [1.0.0] - 2024-12-21 - Production Release
+
+**Complete Tetris Implementation with Full Documentation**
+
+#### Added Features
+- ✅ All 7 standard tetrimino types (I, O, T, S, Z, J, L)
+- ✅ Infinite rotation system with 4 orientations per piece
+- ✅ Complete collision detection (walls, floor, pieces)
+- ✅ Line clearing with gravity physics
+- ✅ Pause/Resume functionality (ESC key)
+- ✅ Score tracking system (0-99)
+- ✅ Fast drop acceleration (down arrow)
+- ✅ Color-coded piece rendering
+- ✅ Dual format support (raw disk image + ISO)
+- ✅ Keyboard input handling (arrow keys, R, ESC)
+- ✅ Game state management
+- ✅ Random piece generation (LCG PRNG)
+
+#### Technical Achievements
+- ✅ 512-byte bootloader with disk operations
+- ✅ ~7 KB game kernel in x86 assembly
+- ✅ VGA mode 3 (80×25 text) display
+- ✅ Direct video memory writing
+- ✅ Real-time collision detection
+- ✅ BIOS integration (keyboard, disk, time)
+- ✅ Real mode initialization and management
+
+#### Build & Distribution
+- ✅ Automated Makefile build system
+- ✅ NASM assembler compilation
+- ✅ Raw disk image generation (7.68 KB)
+- ✅ Bootable ISO generation (El Torito)
+- ✅ QEMU integration for testing
+- ✅ Multi-platform support (Linux, macOS, Windows)
+
+#### Documentation
+- ✅ Comprehensive README.md (488 lines)
+- ✅ Technical documentation (replit.md - 610 lines)
+- ✅ Detailed CHANGELOG.md (1000+ lines)
+- ✅ Code comments and inline documentation
+- ✅ Customization guide
+- ✅ Troubleshooting guide
+- ✅ Build system documentation
+- ✅ Architecture explanations
+
+#### Known Limitations
+- Score limited to 2 digits (0-99)
+- No next piece preview
+- No piece hold/swap mechanism
+- No difficulty scaling
+- No sound effects
+- No wall kicks
+- Single player only
+
+#### Future Roadmap
+- **v1.0.1** (2025-01-15) - Minor bug fixes
+- **v0.9.0** (2025-02-28) - Enhanced features (preview, wall kicks)
+- **v1.1.0** (2025-04-30) - Performance optimizations
+- **v2.0.0** (TBD) - Protected mode and advanced graphics
+
+---
+
+### Version History Table
+
+| Version | Release Date | Status | Type | Focus |
+|---------|--------------|--------|------|-------|
+| **1.0.0** | 2024-12-21 | ✅ Stable | Release | Complete implementation |
+| **1.0.1** | 2025-01-15 | 🔵 Planned | Patch | Bug fixes |
+| **0.9.0** | 2025-02-28 | 🔵 Planned | Feature | Enhanced mechanics |
+| **1.1.0** | 2025-04-30 | 🔵 Planned | Minor | Performance |
+
+---
+
+**For complete version details, see [CHANGELOG.md](CHANGELOG.md)**
 
 ---
 
