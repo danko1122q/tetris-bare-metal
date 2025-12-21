@@ -399,6 +399,5 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ---
 
-**Made with ❤️ in pure x86 Assembly**
 
 *No operating system required. No frameworks. Just pure, bare metal code.*
