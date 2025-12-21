@@ -105,12 +105,24 @@ start_tetris:
     mov ah, 0
     mov al, 3
     int 0x10
-    
+
+    ; -------------------------------------------------
+    ; KERNEL STACK INITIALIZATION (IMPORTANT)
+    ; -------------------------------------------------
+    cli
     xor ax, ax
+    mov ss, ax
+    mov sp, 0x9C00      ; Safe stack above kernel & data
+    sti
+    
+    ; -------------------------------------------------
+    ; DATA SEGMENTS
+    ; -------------------------------------------------
     mov ds, ax
     mov es, ax
-    
+
     mov word [score], 0
+
     
     mov ah, 2
     int 0x1a
@@ -191,7 +203,7 @@ right_restore:
     jmp clear_keys
     
 fast_down:
-    mov byte [delay], 10
+    mov byte [delay], 15
     jmp clear_keys
     
 up_arrow:
@@ -790,7 +802,7 @@ game_over_msg: db "GAME OVER!"
 score_lbl: db "SCORE:"
 pause_msg: db "PAUSED"
 spaces_msg: db "      "
-esc_msg: db "ESC - PAUSE"
+esc_msg: db "ESC PAUSE"
 r_msg: db "R - RESTART"
 arrows_msg: db "ARROW-MOVE"
 up_msg: db "UP-ROTATE"
