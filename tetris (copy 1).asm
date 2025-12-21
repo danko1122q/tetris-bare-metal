@@ -529,38 +529,45 @@ set_and_read:
 
 check_filled:
     pusha
-    mov byte dh, 20
+    mov byte dh, 20         ; Start from bottom row
 
 scan_next_row:
     cmp dh, 4
     jb scan_done
     
-    ; Count filled cells - RESET counter properly
-    xor si, si
+    ; Count filled cells in this row
+    xor si, si              ; RESET counter to ZERO
     mov dl, inner_first_col
     
 count_loop:
     push dx
     mov ah, 2
     int 0x10
-    mov ah, 8
+    mov ah, 8               ; Read char+attribute at cursor
     int 0x10
     pop dx
     
-    cmp ah, 0x00
-    je count_empty
-    inc si
+    ; AH contains attribute byte: [BACKGROUND][FOREGROUND]
+    ; We need to check if background != 0 (black)
+    push ax
+    shr ah, 4               ; Shift right 4 to get background only
+    cmp ah, 0x0             ; Is background black (empty)?
+    pop ax
+    je count_empty          ; Yes, skip this cell
+    
+    inc si                  ; No, it's filled - count it
     
 count_empty:
     inc dl
     cmp dl, inner_first_col + inner_width
     jb count_loop
     
-    ; Check if COMPLETELY filled
-    cmp si, inner_width
-    jne row_not_full
+    ; Now SI = number of filled cells (0-12)
+    ; Row is ONLY full if ALL 12 cells are filled
+    cmp si, 12              ; Must be EXACTLY 12
+    jne row_not_full        ; If not 12, skip this row
     
-    ; Increment score
+    ; Row IS full! Clear it
     push dx
     mov ax, word [score]
     add ax, 10
@@ -572,12 +579,13 @@ score_ok:
     call update_score_display
     pop dx
     
-    ; Animate clearing
+    ; Animate row clearing (flash effect)
     push dx
     mov cx, 3
 flash_loop:
     push cx
     
+    ; Flash white
     mov dl, inner_first_col
     push dx
 flash_white:
@@ -594,6 +602,7 @@ flash_white:
     
     sleep 8000
     
+    ; Flash black
     mov dl, inner_first_col
     push dx
 flash_black:
@@ -614,29 +623,33 @@ flash_black:
     loop flash_loop
     pop dx
     
-    ; Shift rows down
+    ; Now shift all rows above this one down
     push dx
-    mov bl, dh
+    mov bl, dh              ; bl = current row to clear
     
 shift_down:
     cmp bl, 4
     jbe shift_done
     
+    ; Copy row (bl-1) to row (bl)
     mov dh, bl
-    dec dh
+    dec dh                  ; Source row (the row above)
     mov dl, inner_first_col
     
 copy_row_loop:
     push dx
     push bx
     
+    ; Read from source row
     mov ah, 2
     int 0x10
     mov ah, 8
     int 0x10
     
-    mov si, ax
+    ; AH = attribute/color, AL = character
+    mov si, ax              ; Save character+attribute
     
+    ; Move to destination row (one below)
     pop bx
     pop dx
     push dx
@@ -646,14 +659,16 @@ copy_row_loop:
     mov ah, 2
     int 0x10
     
-    mov ax, si
-    mov bl, ah
-    mov bh, 0
-    mov al, 0x20
-    mov cx, 1
-    mov ah, 9
+    ; Write the character with the EXACT attribute from source
+    mov ax, si              ; Restore character+attribute
+    mov bl, ah              ; BL = attribute (background+foreground)
+    mov bh, 0               ; Page 0
+    mov al, 0x20            ; Space character
+    mov cx, 1               ; Write 1 char
+    mov ah, 9               ; Write char+attribute
     int 0x10
     
+    ; Next column
     pop bx
     pop dx
     inc dl
@@ -664,6 +679,7 @@ copy_row_loop:
     jmp shift_down
     
 shift_done:
+    ; Clear the top row (row 4)
     mov dh, 4
     mov dl, inner_first_col
 clear_top:
@@ -680,9 +696,12 @@ clear_top:
     jb clear_top
     
     pop dx
+    ; IMPORTANT: Check this row again (in case of multiple clears)
+    ; Because rows shifted down, we need to check same row number again
     jmp scan_next_row
     
 row_not_full:
+    ; Row is not full, move to next row above
     dec dh
     jmp scan_next_row
     
