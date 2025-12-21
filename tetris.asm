@@ -1,5 +1,5 @@
 ; ============================================================================
-; BARE METAL TETRIS - 16-bit x86 Assembly (FIXED v3)
+; BARE METAL TETRIS - 16-bit x86 Assembly
 ; ============================================================================
 
 [org 0x8000]
@@ -85,6 +85,7 @@ delay:      equ 0x9000
 seed_value: equ 0x9002
 score:      equ 0x9004
 temp_char:  equ 0x9006
+score_buffer: equ 0x9008
 
 ; ============================================================================
 ; MAIN PROGRAM
@@ -414,39 +415,53 @@ resume_game:
     jmp no_key
 
 ; ============================================================================
-; SCORE DISPLAY
+; SCORE DISPLAY - FIXED
 ; ============================================================================
 
 update_score_display:
     pusha
     
-    mov dx, 0x051D
+    ; Display "SCORE:" label
+    mov dx, 0x051D         ; Row 5, Column 29
     mov bx, 0x0007
     mov cx, 6
     mov bp, score_lbl
     mov ax, 0x1301
     int 0x10
     
+    ; Initialize buffer with zeros first
+    mov di, score_buffer
+    mov cx, 5              ; 5 digit
+    mov al, '0'
+init_buffer:
+    mov [di], al
+    inc di
+    loop init_buffer
+    
+    ; Convert score to decimal string
     mov ax, [score]
-    mov dl, 35
-    mov dh, 5
-    mov bl, 10
-    div bl
-    add ax, 0x3030
+    mov si, score_buffer + 4  ; Posisi ke-4 untuk 5 digit
+    mov bx, 10
+    mov cx, 5              ; 5 digit
     
-    push ax
+convert_loop:
+    xor dx, dx
+    div bx
+    add dl, '0'
+    mov [si], dl
+    dec si
+    dec cx
+    jz convert_done
+    test ax, ax
+    jnz convert_loop
+    
+convert_done:
+    ; Display the score RIGHT AFTER "SCORE:"
+    mov dx, 0x0523         ; Row 5, Column 35 (pas setelah "SCORE:")
     mov bx, 0x000E
-    mov cx, 1
-    mov [temp_char], al
-    mov bp, temp_char
-    mov ah, 0x13
-    int 0x10
-    
-    inc dl
-    pop ax
-    mov [temp_char], ah
-    mov bp, temp_char
-    mov ah, 0x13
+    mov cx, 5              ; Display 5 karakter
+    mov bp, score_buffer
+    mov ax, 0x1301
     int 0x10
     
     popa
@@ -509,7 +524,7 @@ set_and_read:
     ret
 
 ; ============================================================================
-; LINE CLEARING - FIXED (Seperti Tetris Asli)
+; LINE CLEARING - FIXED
 ; ============================================================================
 
 check_filled:
@@ -521,35 +536,45 @@ scan_next_row:
     jb scan_done
     
     ; Count filled cells in this row
-    mov si, 0               ; Counter for filled cells
+    xor si, si              ; RESET counter to ZERO
     mov dl, inner_first_col
     
 count_loop:
     push dx
     mov ah, 2
     int 0x10
-    mov ah, 8
+    mov ah, 8               ; Read char+attribute at cursor
     int 0x10
     pop dx
     
-    ; Check if cell has a block (background color != 0)
-    cmp ah, 0x00
-    je count_empty
-    inc si                  ; Found a block
+    ; AH contains attribute byte: [BACKGROUND][FOREGROUND]
+    ; We need to check if background != 0 (black)
+    push ax
+    shr ah, 4               ; Shift right 4 to get background only
+    cmp ah, 0x0             ; Is background black (empty)?
+    pop ax
+    je count_empty          ; Yes, skip this cell
+    
+    inc si                  ; No, it's filled - count it
     
 count_empty:
     inc dl
     cmp dl, inner_first_col + inner_width
     jb count_loop
     
-    ; Check if row is completely filled
-    cmp si, inner_width
-    jne row_not_full
+    ; Now SI = number of filled cells (0-12)
+    ; Row is ONLY full if ALL 12 cells are filled
+    cmp si, 12              ; Must be EXACTLY 12
+    jne row_not_full        ; If not 12, skip this row
     
-    ; Row is full! Increment score
+    ; Row IS full! Clear it
     push dx
     mov ax, word [score]
-    inc ax
+    add ax, 10
+    cmp ax, 65535
+    jbe score_ok
+    mov ax, 65535
+score_ok:
     mov word [score], ax
     call update_score_display
     pop dx
@@ -671,10 +696,12 @@ clear_top:
     jb clear_top
     
     pop dx
-    ; Check this row again (in case of multiple clears)
+    ; IMPORTANT: Check this row again (in case of multiple clears)
+    ; Because rows shifted down, we need to check same row number again
     jmp scan_next_row
     
 row_not_full:
+    ; Row is not full, move to next row above
     dec dh
     jmp scan_next_row
     
