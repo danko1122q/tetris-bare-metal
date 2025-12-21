@@ -11,7 +11,6 @@ A classic Tetris game implementation in pure x86 assembly language that runs dir
 - **Score Tracking**: Real-time score display
 - **Fast Drop**: Hold down arrow to speed up piece falling
 - **Color-Coded Pieces**: Each tetrimino type has its own color
-- **Dual Format Support**: Bootable as raw disk image or ISO
 
 ## Controls
 
@@ -29,7 +28,6 @@ A classic Tetris game implementation in pure x86 assembly language that runs dir
 ### Build Tools
 - **NASM** - Netwide Assembler
 - **dd** - Disk utility (usually pre-installed on Unix systems)
-- **genisoimage** - ISO creation tool (optional, for ISO builds only)
 
 ### Runtime
 - **QEMU** - For testing in virtual machine
@@ -40,22 +38,22 @@ A classic Tetris game implementation in pure x86 assembly language that runs dir
 ### Ubuntu/Debian
 ```bash
 sudo apt-get update
-sudo apt-get install nasm qemu-system-x86 genisoimage
+sudo apt-get install nasm qemu-system-x86
 ```
 
 ### Fedora
 ```bash
-sudo dnf install nasm qemu-system-x86 genisoimage
+sudo dnf install nasm qemu-system-x86
 ```
 
 ### Arch Linux
 ```bash
-sudo pacman -S nasm qemu-system-x86 cdrtools
+sudo pacman -S nasm qemu-system-x86
 ```
 
 ### macOS
 ```bash
-brew install nasm qemu cdrtools
+brew install nasm qemu
 ```
 
 ## Building
@@ -72,52 +70,36 @@ make check-deps
 make && make run
 ```
 
-### Build Options
+### Build Commands
 
-#### Raw Disk Image (Default)
 ```bash
-make              # Build tetris.img
-make img          # Same as above
-make run-img      # Run the raw disk image
-make all-img      # Build and run in one command
-```
-
-#### Bootable ISO
-```bash
-make iso          # Build tetris.iso
-make run-iso      # Run the ISO image
-make all-iso      # Build and run in one command
-```
-
-### Clean Build
-```bash
-make clean        # Remove all build artifacts
-make clean img    # Clean and rebuild
+make              # Build tetris.img (default)
+make run          # Run in QEMU
+make clean        # Remove build artifacts
+make check-deps   # Verify dependencies
+make help         # Show all available commands
 ```
 
 ## Running
 
-### In QEMU (Recommended for Testing)
+### In QEMU (Recommended)
 
-**Raw Disk Image:**
 ```bash
 make run
 # or
 qemu-system-i386 -drive file=tetris.img,format=raw,index=0,media=disk
 ```
 
-**ISO Image:**
-```bash
-make run-iso
-# or
-qemu-system-i386 -cdrom tetris.iso -boot d
-```
+**QEMU Controls:**
+- **Arrow Keys**: Move and rotate pieces
+- **ESC**: Pause/Resume
+- **R**: Restart game
+- **Ctrl+Alt+G**: Release mouse
+- **Ctrl+C**: Quit QEMU
 
 ### On Real Hardware
 
 **⚠️ WARNING**: Writing to physical drives can cause data loss. Proceed with extreme caution.
-
-#### Using Raw Disk Image
 
 1. Identify your USB drive:
    ```bash
@@ -147,30 +129,19 @@ qemu-system-i386 -cdrom tetris.iso -boot d
    - Select USB drive as boot device
    - Enjoy Tetris!
 
-#### Using ISO Image
-
-1. Burn ISO to CD/DVD or create bootable USB:
-   ```bash
-   # Burn to CD/DVD
-   cdrecord -v dev=/dev/cdrom tetris.iso
-   
-   # Create bootable USB from ISO
-   sudo dd if=tetris.iso of=/dev/sdX bs=4M status=progress
-   ```
-
-2. Boot from the CD/DVD or USB drive
-
 ## Project Structure
 
 ```
 tetris/
 ├── boot.asm              # Bootloader (512-byte boot sector)
 ├── tetris.asm            # Main Tetris game (fully commented)
-├── Makefile              # Build automation with ISO support
+├── Makefile              # Build automation
 ├── LICENSE               # MIT License with attribution requirements
 ├── README.md             # This file
-├── tetris.img            # Compiled raw disk image (generated)
-└── tetris.iso            # Compiled ISO image (generated)
+├── CHANGELOG.md          # Version history and changelog
+├── replit.md             # Technical documentation
+├── VERSION               # Version identifier
+└── tetris.img            # Compiled raw disk image (generated)
 ```
 
 ## Technical Details
@@ -298,12 +269,6 @@ and cl, 00000111b        ; Change mask for rotation count
 # Install NASM assembler
 sudo apt-get install nasm    # Ubuntu/Debian
 brew install nasm            # macOS
-```
-
-**Error: "command not found: genisoimage"**
-```bash
-# This is only needed for ISO builds
-sudo apt-get install genisoimage
 ```
 
 ### Runtime Issues
@@ -496,7 +461,7 @@ This project follows **Semantic Versioning 2.0.0** format: `MAJOR.MINOR.PATCH`
 - ✅ Score tracking system (0-99)
 - ✅ Fast drop acceleration (down arrow)
 - ✅ Color-coded piece rendering
-- ✅ Dual format support (raw disk image + ISO)
+- ✅ Raw disk image support
 - ✅ Keyboard input handling (arrow keys, R, ESC)
 - ✅ Game state management
 - ✅ Random piece generation (LCG PRNG)
@@ -514,7 +479,6 @@ This project follows **Semantic Versioning 2.0.0** format: `MAJOR.MINOR.PATCH`
 - ✅ Automated Makefile build system
 - ✅ NASM assembler compilation
 - ✅ Raw disk image generation (7.68 KB)
-- ✅ Bootable ISO generation (El Torito)
 - ✅ QEMU integration for testing
 - ✅ Multi-platform support (Linux, macOS, Windows)
 
@@ -560,6 +524,5 @@ This project follows **Semantic Versioning 2.0.0** format: `MAJOR.MINOR.PATCH`
 
 ---
 
-**Made with ❤️ in pure x86 Assembly**
 
 *No operating system required. No frameworks. Just pure, bare metal code.*
