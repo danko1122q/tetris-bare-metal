@@ -562,16 +562,43 @@ MIT License with Attribution Requirements
 
 ---
 
+## Versioning
+
+This project follows **Semantic Versioning 2.0.0** format: `MAJOR.MINOR.PATCH`
+
+- **MAJOR**: Breaking changes or complete rewrites
+- **MINOR**: New features added (backwards compatible)
+- **PATCH**: Bug fixes and minor improvements
+
+**Current Version**: `1.0.0` (Production Release)
+
+### Version History Summary
+
+| Version | Release Date | Status | Focus |
+|---------|--------------|--------|-------|
+| 1.0.0 | 2024-12-21 | Stable | Complete implementation with full documentation |
+| 0.9.0 | TBD | Planned | Additional features (preview window, wall kicks) |
+| 1.1.0 | TBD | Planned | Performance optimizations and ISA extensions |
+
+---
+
 ## Changelog
 
-### Version 1.0 (2024)
+For detailed version history, see [CHANGELOG.md](CHANGELOG.md)
+
+### Quick Version History
+
+**1.0.0** (2024-12-21) - Production Release
 - ✅ Complete Tetris implementation
-- ✅ All 7 tetrimino types
-- ✅ Infinite rotation system
-- ✅ Pause/resume feature
-- ✅ Score tracking
-- ✅ ISO and raw disk support
-- ✅ Comprehensive documentation
+- ✅ All 7 tetrimino types with infinite rotation
+- ✅ Full collision detection system
+- ✅ Line clearing with gravity physics
+- ✅ Pause/resume functionality
+- ✅ Score tracking system
+- ✅ Dual format support (raw disk image + ISO)
+- ✅ Comprehensive technical documentation
+- ✅ Semantic versioning implemented
+- ✅ Ready for Replit environment
 
 ---
 
