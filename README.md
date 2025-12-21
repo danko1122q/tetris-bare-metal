@@ -5,12 +5,14 @@ A classic Tetris game implementation in pure x86 assembly language that runs dir
 ## Features
 
 - **Classic Tetris Gameplay**: All 7 standard tetrimino types (I, O, T, S, Z, J, L)
-- **Infinite Rotation**: All pieces can rotate continuously in all 4 orientations including Z and S pieces
-- **Pause/Resume**: Press ESC to pause the game at any time
+- **Infinite Rotation**: All pieces can rotate continuously in all 4 orientations
+- **Smooth Movement**: Left/right arrow keys for piece movement
+- **Fast Drop**: Down arrow to accelerate piece falling
+- **Pause/Resume**: ESC key to pause and resume game
 - **Line Clearing**: Automatic line detection and clearing with gravity
-- **Score Tracking**: Real-time score display
-- **Fast Drop**: Hold down arrow to speed up piece falling
+- **Score Tracking**: Real-time score display (0-99)
 - **Color-Coded Pieces**: Each tetrimino type has its own color
+- **Bootable**: Raw disk image format for QEMU or USB
 
 ## Controls
 
@@ -18,8 +20,8 @@ A classic Tetris game implementation in pure x86 assembly language that runs dir
 |-----|--------|
 | **←** | Move piece left |
 | **→** | Move piece right |
-| **↑** | Rotate piece clockwise (infinite rotation) |
-| **↓** | Fast drop (increase fall speed) |
+| **↑** | Rotate piece clockwise |
+| **↓** | Fast drop (accelerate falling) |
 | **ESC** | Pause/Resume game |
 | **R** | Restart game |
 
@@ -27,10 +29,10 @@ A classic Tetris game implementation in pure x86 assembly language that runs dir
 
 ### Build Tools
 - **NASM** - Netwide Assembler
-- **dd** - Disk utility (usually pre-installed on Unix systems)
+- **dd** - Disk utility (usually pre-installed)
 
 ### Runtime
-- **QEMU** - For testing in virtual machine
+- **QEMU** - x86 emulator for testing
 - **x86 compatible hardware** - For bare metal execution (optional)
 
 ## Installation
@@ -60,30 +62,22 @@ brew install nasm qemu
 
 ### Quick Start
 ```bash
-# Clone or download the project
 cd tetris
-
-# Check if all dependencies are installed
-make check-deps
-
-# Build and run (raw disk image)
 make && make run
 ```
 
 ### Build Commands
-
 ```bash
-make              # Build tetris.img (default)
+make              # Build tetris.img
 make run          # Run in QEMU
 make clean        # Remove build artifacts
 make check-deps   # Verify dependencies
-make help         # Show all available commands
+make help         # Show all commands
 ```
 
 ## Running
 
-### In QEMU (Recommended)
-
+### In QEMU
 ```bash
 make run
 # or
@@ -91,11 +85,11 @@ qemu-system-i386 -drive file=tetris.img,format=raw,index=0,media=disk
 ```
 
 **QEMU Controls:**
-- **Arrow Keys**: Move and rotate pieces
-- **ESC**: Pause/Resume
-- **R**: Restart game
-- **Ctrl+Alt+G**: Release mouse
-- **Ctrl+C**: Quit QEMU
+- Arrow Keys: Move and rotate pieces
+- ESC: Pause/Resume
+- R: Restart game
+- Ctrl+Alt+G: Release mouse
+- Ctrl+C: Quit QEMU
 
 ### On Real Hardware
 
@@ -134,14 +128,14 @@ qemu-system-i386 -drive file=tetris.img,format=raw,index=0,media=disk
 ```
 tetris/
 ├── boot.asm              # Bootloader (512-byte boot sector)
-├── tetris.asm            # Main Tetris game (fully commented)
+├── tetris.asm            # Main game code (~7KB)
 ├── Makefile              # Build automation
-├── LICENSE               # MIT License with attribution requirements
+├── LICENSE               # MIT License
 ├── README.md             # This file
-├── CHANGELOG.md          # Version history and changelog
+├── CHANGELOG.md          # Version history
 ├── replit.md             # Technical documentation
 ├── VERSION               # Version identifier
-└── tetris.img            # Compiled raw disk image (generated)
+└── tetris.img            # Compiled disk image (generated)
 ```
 
 ## Technical Details
@@ -149,67 +143,48 @@ tetris/
 ### Architecture
 - **Target**: x86 16-bit real mode
 - **Assembler**: NASM (Netwide Assembler)
-- **Memory Layout**: Game loaded at 0x8000
-- **Video Mode**: 80x25 text mode (VGA mode 3)
-- **Video Memory**: Direct writes to 0xB800:0000 for performance
+- **Memory Layout**: Game kernel loaded at 0x8000
+- **Video Mode**: 80×25 text mode (VGA mode 3)
+- **Video Memory**: Direct writes to 0xB800:0000
 
 ### Boot Process
-1. BIOS loads boot sector (512 bytes) from disk to 0x7C00
-2. Boot sector loads game code (multiple sectors) to 0x8000
+1. BIOS loads boot sector (512 bytes) to 0x7C00
+2. Bootloader loads game code (8 sectors) to 0x8000
 3. Control transfers to game entry point
 4. Game initializes video mode and starts main loop
 
 ### Game Mechanics
 - **Play Field**: 12 columns × 18 rows
-- **Border**: 2 columns on each side (gray)
-- **Fall Delay**: 100 iterations (reduced to 10 with fast drop)
-- **Rotation System**: 4 orientations per piece with wrap-around
+- **Borders**: 2 columns on each side (gray)
+- **Fall Delay**: 100 iterations (10 with fast drop)
+- **Rotation System**: 4 orientations per piece
 - **Random Generation**: Linear Congruential Generator (LCG)
   - Formula: `seed = (seed * 71 + 13) mod 7`
-  - Seeded with BIOS system time
+  - Seeded with BIOS system time (INT 0x1A)
 
 ### Memory Map
 | Address | Size | Description |
 |---------|------|-------------|
 | 0x7C00 | 512 bytes | Boot sector |
-| 0x8000 | ~7KB | Game code |
+| 0x8000 | ~7 KB | Game kernel |
 | 0x9000 | 2 bytes | Fall delay counter |
 | 0x9002 | 2 bytes | PRNG seed value |
 | 0x9004 | 2 bytes | Current score |
 | 0x9006 | 2 bytes | Temporary buffer |
-| 0xB800:0000 | 4KB | Video memory |
-
-### Tetrimino Encoding
-Each piece is stored as 16-bit pattern (4×4 grid):
-- Upper 3 bits: Piece type (0-6)
-- Lower 3 bits: Rotation state (0, 2, 4, 6)
-- 16 bits: Block pattern (MSB = top-left)
-
-Example (I-piece horizontal):
-```
-Binary: 0000 1111 0000 0000
-Visual: ....
-        ####
-        ....
-        ....
-```
+| 0xB800:0000 | 4 KB | Video memory |
 
 ## Code Structure
 
-The code is organized into logical sections with extensive English comments:
+The code is organized into logical sections:
 
-1. **Header**: Copyright, license, and overview
-2. **Macros**: Reusable code blocks
-   - `sleep`: Delay execution
-   - `select_brick`: Random piece generation
-   - `clear_screen`: Screen initialization
-   - `init_screen`: Game field setup
+1. **Header**: Copyright and overview
+2. **Macros**: Reusable code blocks (sleep, select_brick, clear_screen)
 3. **Constants**: Game dimensions and memory addresses
-4. **Main Loop**: Game state and brick spawning
+4. **Main Loop**: Game state and piece spawning
 5. **Input Handler**: Keyboard processing with collision checks
 6. **Collision Detection**: Boundary and overlap validation
 7. **Line Clearing**: Row completion and gravity physics
-8. **Rendering**: Screen updates and brick drawing
+8. **Rendering**: Screen updates and piece drawing
 9. **Pause System**: Game pause with on-screen indicator
 10. **Data Section**: Tetrimino patterns and UI strings
 
@@ -244,21 +219,21 @@ and cl, 00000111b        ; Change mask for rotation count
 
 ## Performance
 
-- **Boot Time**: < 1 second on modern hardware
-- **Frame Rate**: Consistent (driven by keyboard polling)
-- **Memory Usage**: ~10KB total (including video memory)
-- **CPU Usage**: Minimal (mostly idle in wait loops)
+- **Boot Time**: < 1 second
+- **Frame Rate**: Variable (input-driven, no fixed FPS)
+- **Memory Usage**: ~10 KB total
+- **CPU Usage**: Minimal (idle waiting for input)
 
 ## Known Limitations
 
 - Score limited to 2 digits (0-99)
 - No next piece preview window
 - No piece hold/swap mechanism
-- No difficulty levels or progressive speed increase
+- No difficulty levels or speed increase
 - No high score persistence (resets on restart)
-- Single player only
 - No sound effects
 - No wall kicks (rotation fails if blocked)
+- Single player only
 
 ## Troubleshooting
 
@@ -266,7 +241,7 @@ and cl, 00000111b        ; Change mask for rotation count
 
 **Error: "command not found: nasm"**
 ```bash
-# Install NASM assembler
+# Install NASM
 sudo apt-get install nasm    # Ubuntu/Debian
 brew install nasm            # macOS
 ```
@@ -274,9 +249,8 @@ brew install nasm            # macOS
 ### Runtime Issues
 
 **Game won't boot in QEMU**
-- Verify image built successfully: `ls -lh tetris.img`
+- Verify image built: `ls -lh tetris.img`
 - Check QEMU version: `qemu-system-i386 --version`
-- Try with explicit BIOS: `make run QEMUFLAGS="-L /usr/share/qemu"`
 
 **Controls not responding**
 - Ensure keyboard focus is on QEMU window
@@ -284,22 +258,13 @@ brew install nasm            # macOS
 - Press Ctrl+Alt+G to capture/release mouse
 
 **Display garbled or incorrect**
-- Video mode may not be set correctly
 - Check BIOS settings for legacy video support
 - Try different emulator (VirtualBox, VMware)
-
-**Boot fails on real hardware**
-- Verify USB/disk was written correctly
-- Check BIOS boot order
-- Try different USB port
-- Some newer UEFI systems may not support legacy boot
-
-### Performance Issues
 
 **Game runs too slow**
 - Increase CPU allocation in emulator
 - Check host system load
-- Verify virtualization extensions (VT-x/AMD-V) are enabled
+- Verify virtualization extensions (VT-x/AMD-V) enabled
 
 **Game runs too fast**
 - Edit delay value in source code
@@ -308,11 +273,10 @@ brew install nasm            # macOS
 ## Development
 
 ### Adding New Features
-
 1. **Modify source**: Edit `tetris.asm`
 2. **Preserve comments**: Use English comments
 3. **Test thoroughly**: Try in QEMU before real hardware
-4. **Update documentation**: Modify this README
+4. **Update documentation**: Modify README and CHANGELOG
 
 ### Debugging
 
@@ -334,12 +298,12 @@ gdb -ex "target remote :1234" -ex "set architecture i8086"
 
 ## Contributing
 
-Contributions are welcome! Please follow these guidelines:
+Contributions are welcome! Guidelines:
 
 ### Code Standards
-- Write clear, English comments for all code
-- Follow existing code style and structure
-- Test in both QEMU and real hardware (if possible)
+- Write clear, English comments
+- Follow existing code style
+- Test in QEMU and real hardware
 - Keep changes minimal and focused
 
 ### Submission Process
@@ -348,83 +312,76 @@ Contributions are welcome! Please follow these guidelines:
 3. Make your changes with clear commit messages
 4. Test thoroughly
 5. Update documentation
-6. Submit pull request with detailed description
+6. Submit pull request
 
 ### What to Contribute
 - Bug fixes
 - Performance improvements
-- New features (next piece preview, scoring system, etc.)
+- New features
 - Documentation improvements
-- Platform support (UEFI, ARM, etc.)
-- Code cleanup and optimization
+- Platform support
 
 ## License
 
-This project is licensed under the **MIT License with Attribution Requirements**.
+MIT License with Attribution Requirements
 
-### You MAY:
-- ✅ Use this software for any purpose
-- ✅ Modify and distribute freely
-- ✅ Use commercially
-- ✅ Use privately
+**You MAY:**
+- Use for any purpose
+- Modify and distribute freely
+- Use commercially
+- Use privately
 
-### You MUST:
-- ⚠️ Give credit to original author(s)
-- ⚠️ Indicate any modifications made
-- ⚠️ Include copyright notice in distributions
-
-### You MUST NOT:
-- ❌ Claim this work as entirely your own
-- ❌ Remove copyright notices
-- ❌ Hold authors liable
+**You MUST:**
+- Give credit to original author(s)
+- Indicate modifications made
+- Include copyright notice in distributions
 
 See [LICENSE](LICENSE) file for complete terms.
 
 ## Acknowledgments
 
 - **Alexey Pajitnov** - Creator of Tetris (1984)
-- **Original Author** - Unknown (initial assembly implementation)
-- **Dava** - Enhancements and modifications (2024)
-- **OSDev Community** - Resources and documentation
 - **NASM Development Team** - Excellent assembler
+- **QEMU Project** - Reliable x86 emulation
+- **OSDev Community** - Knowledge resources
+- **Tetris Wiki** - Game mechanics reference
 
 ## Resources
 
 ### Assembly & OS Development
-- [OSDev Wiki](https://wiki.osdev.org/) - Comprehensive OS development resource
+- [OSDev Wiki](https://wiki.osdev.org/) - OS development resource
 - [x86 Assembly Guide](https://www.cs.virginia.edu/~evans/cs216/guides/x86.html)
 - [NASM Documentation](https://www.nasm.us/docs.php)
 - [Intel x86 Reference](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
 
 ### Tetris Resources
 - [Tetris Wiki](https://tetris.wiki/) - Complete Tetris documentation
-- [Tetris Guidelines](https://tetris.wiki/Tetris_Guideline) - Official gameplay rules
+- [Tetris Guidelines](https://tetris.wiki/Tetris_Guideline) - Official rules
 - [SRS Rotation System](https://tetris.wiki/Super_Rotation_System)
 
 ### Tools
-- [QEMU Documentation](https://www.qemu.org/docs/master/)
+- [QEMU Documentation](https://www.qemu.org/)
 - [GDB Manual](https://sourceware.org/gdb/documentation/)
-- [Hex Editor](https://hexed.it/) - For binary inspection
 
 ## FAQ
 
-**Q: Can I use this code in my project?**  
+**Q: Can I use this code in my project?**
 A: Yes! Just give proper attribution and follow the MIT license terms.
 
-**Q: Will this damage my computer?**  
-A: No. When run in QEMU, it's completely safe. On real hardware, follow USB writing instructions carefully.
+**Q: Will this damage my computer?**
+A: No. QEMU is completely safe. On real hardware, follow USB instructions carefully.
 
-**Q: Can I add multiplayer?**  
-A: Possible but challenging. Would require significant rewrites for input handling and display split.
+**Q: Can I add multiplayer?**
+A: Possible but challenging. Would require significant rewrites for input handling.
 
-**Q: Why is the score limited to 99?**  
+**Q: Why is the score limited to 99?**
 A: Current implementation uses 2-digit display. Can be extended by modifying `update_score_display`.
 
-**Q: Can this run on modern UEFI systems?**  
-A: Legacy boot mode required. Most UEFI systems support this via "CSM" or "Legacy Boot" options.
+**Q: Can this run on modern UEFI systems?**
+A: Legacy boot mode required. Most UEFI systems support this via "CSM" or "Legacy Boot".
 
-**Q: How do I modify tetrimino shapes?**  
-A: Edit the `bricks:` data section. Each piece is a 16-bit pattern representing a 4×4 grid.
+**Q: How do I modify tetrimino shapes?**
+A: Edit the `bricks:` data section. Each piece is a 16-bit pattern for a 4×4 grid.
 
 ## Support
 
@@ -434,95 +391,14 @@ For issues, questions, or suggestions:
 3. Open a new issue with detailed information
 4. Include system specs, error messages, and steps to reproduce
 
-## Versioning
+## Version
 
-This project follows **Semantic Versioning 2.0.0** format: `MAJOR.MINOR.PATCH`
+**Current Version**: 1.0.0 (Stable Release - 2024-12-21)
 
-- **MAJOR** (v1.0.0 → v2.0.0): Breaking changes or complete rewrites
-- **MINOR** (v1.0.0 → v1.1.0): New features added (backwards compatible)
-- **PATCH** (v1.0.0 → v1.0.1): Bug fixes and minor improvements
-
-**Current Version**: `1.0.0` (Production Release - 2024-12-21)
+See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ---
 
-## Changelog
-
-### [1.0.0] - 2024-12-21 - Production Release
-
-**Complete Tetris Implementation with Full Documentation**
-
-#### Added Features
-- ✅ All 7 standard tetrimino types (I, O, T, S, Z, J, L)
-- ✅ Infinite rotation system with 4 orientations per piece
-- ✅ Complete collision detection (walls, floor, pieces)
-- ✅ Line clearing with gravity physics
-- ✅ Pause/Resume functionality (ESC key)
-- ✅ Score tracking system (0-99)
-- ✅ Fast drop acceleration (down arrow)
-- ✅ Color-coded piece rendering
-- ✅ Raw disk image support
-- ✅ Keyboard input handling (arrow keys, R, ESC)
-- ✅ Game state management
-- ✅ Random piece generation (LCG PRNG)
-
-#### Technical Achievements
-- ✅ 512-byte bootloader with disk operations
-- ✅ ~7 KB game kernel in x86 assembly
-- ✅ VGA mode 3 (80×25 text) display
-- ✅ Direct video memory writing
-- ✅ Real-time collision detection
-- ✅ BIOS integration (keyboard, disk, time)
-- ✅ Real mode initialization and management
-
-#### Build & Distribution
-- ✅ Automated Makefile build system
-- ✅ NASM assembler compilation
-- ✅ Raw disk image generation (7.68 KB)
-- ✅ QEMU integration for testing
-- ✅ Multi-platform support (Linux, macOS, Windows)
-
-#### Documentation
-- ✅ Comprehensive README.md (488 lines)
-- ✅ Technical documentation (replit.md - 610 lines)
-- ✅ Detailed CHANGELOG.md (1000+ lines)
-- ✅ Code comments and inline documentation
-- ✅ Customization guide
-- ✅ Troubleshooting guide
-- ✅ Build system documentation
-- ✅ Architecture explanations
-
-#### Known Limitations
-- Score limited to 2 digits (0-99)
-- No next piece preview
-- No piece hold/swap mechanism
-- No difficulty scaling
-- No sound effects
-- No wall kicks
-- Single player only
-
-#### Future Roadmap
-- **v1.0.1** (2025-01-15) - Minor bug fixes
-- **v0.9.0** (2025-02-28) - Enhanced features (preview, wall kicks)
-- **v1.1.0** (2025-04-30) - Performance optimizations
-- **v2.0.0** (TBD) - Protected mode and advanced graphics
-
----
-
-### Version History Table
-
-| Version | Release Date | Status | Type | Focus |
-|---------|--------------|--------|------|-------|
-| **1.0.0** | 2024-12-21 | ✅ Stable | Release | Complete implementation |
-| **1.0.1** | 2025-01-15 | 🔵 Planned | Patch | Bug fixes |
-| **0.9.0** | 2025-02-28 | 🔵 Planned | Feature | Enhanced mechanics |
-| **1.1.0** | 2025-04-30 | 🔵 Planned | Minor | Performance |
-
----
-
-**For complete version details, see [CHANGELOG.md](CHANGELOG.md)**
-
----
-
+**Made with ❤️ in pure x86 Assembly**
 
 *No operating system required. No frameworks. Just pure, bare metal code.*
