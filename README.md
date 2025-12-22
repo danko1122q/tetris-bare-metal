@@ -1,4 +1,4 @@
-# Bare Metal Tetris
+# Bare Metal Tetris BIOS-based
 
 A classic Tetris game implementation in pure x86 assembly language that runs directly on bare metal hardware without an operating system.
 
@@ -226,7 +226,6 @@ and cl, 00000111b        ; Change mask for rotation count
 
 ## Known Limitations
 
-- No next piece preview window
 - No piece hold/swap mechanism
 - No difficulty levels or speed increase
 - No sound effects
