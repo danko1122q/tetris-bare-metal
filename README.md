@@ -29,7 +29,6 @@ A classic Tetris game implementation in pure x86 assembly language that runs dir
 
 ### Build Tools
 - **NASM** - Netwide Assembler
-- **dd** - Disk utility (usually pre-installed)
 
 ### Runtime
 - **QEMU** - x86 emulator for testing
